@@ -1,0 +1,7 @@
+# 로컬 Oracle(compose.yaml)에 붙어 앱을 실행할 때 쓰는 프로필.
+# 실행: SPRING_PROFILES_ACTIVE=local ./gradlew bootRun
+spring:
+  datasource:
+    url: jdbc:oracle:thin:@localhost:1521/FREEPDB1
+    username: minibank
+    password: minibank

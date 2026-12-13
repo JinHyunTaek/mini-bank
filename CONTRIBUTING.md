@@ -31,3 +31,12 @@
 
 ## 로컬 실행
 Docker를 켠 상태에서 `src/test/java/.../TestMiniBankApplication`을 실행하면 Testcontainers가 Oracle을 띄우고 앱이 그 DB에 붙는다.
+
+## 로컬 Oracle (IDE 연결용)
+1. `docker compose up -d` (처음 한 번은 이미지 받느라 오래 걸림, `docker compose ps`에서 healthy 확인)
+2. 스키마 적용: `SPRING_PROFILES_ACTIVE=local ./gradlew bootRun` 으로 앱을 한 번 띄우면 Flyway가 마이그레이션을 적용한다
+3. IntelliJ Database 창 → + → Data Source → Oracle
+   - Host `localhost`, Port `1521`, Connection type `Service Name`, Service `FREEPDB1`
+   - User `minibank`, Password `minibank`
+4. Settings → Languages & Frameworks → SQL Dialects → Project SQL Dialect를 Oracle로, Project Data Source를 위에서 만든 연결로
+5. 끄기: `docker compose down` (데이터 유지) / `docker compose down -v` (데이터까지 삭제)
