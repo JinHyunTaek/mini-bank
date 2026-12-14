@@ -5,11 +5,16 @@ import com.ht.mini_bank.accounts.domain.Account;
 import com.ht.mini_bank.accounts.domain.AccountStatus;
 import com.ht.mini_bank.accounts.mapper.AccountMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
+
+import java.sql.SQLIntegrityConstraintViolationException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -20,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 public class AccountMapperTest {
 
     final String owner = "홍길동";
-    final String accountNo = "1001234567";
+    final String accountNo = "10012345678901234567";
 
     @Autowired
     AccountMapper accountMapper;
@@ -51,6 +56,24 @@ public class AccountMapperTest {
         // when & then
         accountMapper.insert(account1);
         assertThatThrownBy(() -> accountMapper.insert(account2)).isInstanceOf(DuplicateKeyException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"","1","12","1231231231231231231","123123123123123123123"})
+    void 계좌번호길이가_ACCOUNT_NO_LENGTH아니면_SQLIntegrityConstraintViolationException예외발생(
+            String wrongAccountNo
+    ){
+        // given
+        Account account = Account.open(wrongAccountNo, owner);
+        // when & when
+        assertThatThrownBy(() -> accountMapper.insert(account))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+    }
+
+    @Test
+    void 없는_계좌번호면_empty() {
+        assertThat(accountMapper.findByAccountNo("10099999999999999999")).isEmpty();
     }
 
 }

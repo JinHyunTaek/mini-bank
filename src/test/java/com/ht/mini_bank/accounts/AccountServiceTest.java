@@ -49,6 +49,14 @@ public class AccountServiceTest {
     }
 
     @Test
+    void 계좌두개insert시_서로다른accountId() {
+        String accountNo1 = accountService.open(new OpenAccountRequest("owner123"));
+        String accountNo2 = accountService.open(new OpenAccountRequest("owner123"));
+
+        assertThat(accountNo1).isNotEqualTo(accountNo2);
+    }
+
+    @Test
     void 계좌번호생성_중복1회인경우_재시도성공(){
         // given
         String owner = "owner123";
