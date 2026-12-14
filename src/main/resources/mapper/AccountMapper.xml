@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ht.mini_bank.accounts.mapper.AccountMapper">
+    <insert id="insert">
+        <selectKey keyProperty="accountId" resultType="long" order="BEFORE">
+            SELECT account_seq.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO account (account_id, account_no, owner, status, balance)
+        VALUES (#{accountId}, #{accountNo}, #{owner}, #{status}, #{balance})
+    </insert>
+
+    <select id="findByAccountNo" resultType="Account">
+        SELECT account_id, account_no, owner, status, balance, created_at
+        FROM account
+        WHERE account_no = #{accountNo}
+    </select>
+
+</mapper>
