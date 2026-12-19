@@ -15,5 +15,17 @@
         FROM account
         WHERE account_no = #{accountNo}
     </select>
+    <select id="findByAccountNoForUpdate" resultType="Account">
+        SELECT account_id, account_no, owner, status, balance, created_at
+        FROM account
+        WHERE account_no = #{accountNo}
+        FOR UPDATE
+    </select>
+
+    <update id="plusBalance">
+        UPDATE account
+        SET balance=balance + #{amount}
+        WHERE account_no = #{accountNo} and status = 'ACTIVE'
+    </update>
 
 </mapper>

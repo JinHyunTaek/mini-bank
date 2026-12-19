@@ -1,7 +1,6 @@
 package com.ht.mini_bank.accounts.controller;
 
-import com.ht.mini_bank.accounts.dto.AccountDetail;
-import com.ht.mini_bank.accounts.dto.OpenAccountRequest;
+import com.ht.mini_bank.accounts.dto.*;
 import com.ht.mini_bank.accounts.service.AccountService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +23,21 @@ public class AccountController {
     @GetMapping("/{accountNo}")
     public ResponseEntity<AccountDetail> getAccount(@PathVariable String accountNo) {
         return ResponseEntity.ok().body(accountService.detail(accountNo));
+    }
+
+    @PostMapping("/{accountNo}/deposits")
+    public ResponseEntity<DepositResponse> deposit(
+            @PathVariable String accountNo,
+            @Valid @RequestBody DepositRequest request){
+        return ResponseEntity.status(HttpStatus.CREATED).body(accountService.deposit(accountNo, request));
+    }
+
+    @PostMapping("/transfers")
+    public ResponseEntity<Void> transfer(
+            @Valid @RequestBody TransferRequest request
+    ){
+        accountService.transfer(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(null);
     }
 
 }
