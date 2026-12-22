@@ -8,13 +8,21 @@
             SELECT account_tx_seq.NEXTVAL FROM DUAL
         </selectKey>
         INSERT INTO account_tx (transaction_id, account_id, tx_type, amount,
-        created_at, counterpart_account_id, transfer_no)
+         counterpart_account_id, transfer_no)
         VALUES (#{transactionId}, #{accountId}, #{txType}, #{amount},
         #{counterpartAccountId}, #{transferNo})
     </insert>
 
     <select id="nextTransferNo" resultType="long">
         SELECT transfer_no_seq.NEXTVAL FROM DUAL
+    </select>
+
+    <select id="findByAccountId" resultType="AccountTx">
+        SELECT transaction_id, account_id, tx_type, amount,
+               counterpart_account_id, transfer_no, created_at
+        FROM account_tx
+        WHERE account_id = #{accountId}
+        ORDER BY transaction_id
     </select>
 
 </mapper>
