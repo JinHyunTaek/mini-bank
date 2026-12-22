@@ -3,7 +3,6 @@ package com.ht.mini_bank.accounts.service;
 import com.ht.mini_bank.accounts.domain.Account;
 import com.ht.mini_bank.accounts.domain.AccountStatus;
 import com.ht.mini_bank.accounts.domain.AccountTx;
-import com.ht.mini_bank.accounts.domain.TxType;
 import com.ht.mini_bank.accounts.dto.*;
 import com.ht.mini_bank.accounts.mapper.AccountMapper;
 import com.ht.mini_bank.accounts.mapper.AccountTxMapper;
@@ -60,6 +59,9 @@ public class AccountService {
 
     @Transactional
     public void transfer(TransferRequest request) {
+        if (request.fromNo().equals(request.toNo())) {
+            throw new BusinessException(SAME_ACCOUNT_TRANSFER);
+        }
         String first = request.fromNo().compareTo(request.toNo()) < 0 ?
                 request.fromNo() : request.toNo();
         String second = first.equals(request.fromNo()) ? request.toNo() : request.fromNo();
@@ -87,9 +89,6 @@ public class AccountService {
         }
         if(from.getBalance() < amount) {
             throw new BusinessException(BALANCE_INSUFFICIENT);
-        }
-        if (from.getAccountNo().equals(to.getAccountNo())) {
-            throw new BusinessException(SAME_ACCOUNT_TRANSFER);
         }
     }
 
