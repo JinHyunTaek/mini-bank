@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ht.mini_bank.accounts.mapper.AccountTxMapper">
+
+    <insert id="insert">
+        <selectKey keyProperty="transactionId" resultType="long" order="BEFORE">
+            SELECT account_tx_seq.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO account_tx (transaction_id, account_id, tx_type, amount,
+         counterpart_account_id, transfer_no)
+        VALUES (#{transactionId}, #{accountId}, #{txType}, #{amount},
+        #{counterpartAccountId}, #{transferNo})
+    </insert>
+
+    <select id="nextTransferNo" resultType="long">
+        SELECT transfer_no_seq.NEXTVAL FROM DUAL
+    </select>
+
+    <select id="findByAccountId" resultType="AccountTx">
+        SELECT transaction_id, account_id, tx_type, amount,
+               counterpart_account_id, transfer_no, created_at
+        FROM account_tx
+        WHERE account_id = #{accountId}
+        ORDER BY transaction_id
+    </select>
+
+</mapper>

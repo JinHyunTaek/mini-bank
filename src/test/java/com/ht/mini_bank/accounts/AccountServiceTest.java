@@ -1,12 +1,17 @@
 package com.ht.mini_bank.accounts;
 
+import com.ht.mini_bank.accounts.domain.Account;
 import com.ht.mini_bank.accounts.dto.OpenAccountRequest;
+import com.ht.mini_bank.accounts.dto.TransferRequest;
+import com.ht.mini_bank.accounts.error.AccountErrorCode;
 import com.ht.mini_bank.accounts.mapper.AccountMapper;
 import com.ht.mini_bank.accounts.service.AccountNoGenerator;
 import com.ht.mini_bank.accounts.service.AccountService;
 import com.ht.mini_bank.global.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -15,7 +20,7 @@ import org.springframework.dao.DuplicateKeyException;
 
 import java.util.Optional;
 
-import static com.ht.mini_bank.accounts.error.AccountErrorCode.ACCOUNT_NOT_FOUND;
+import static com.ht.mini_bank.accounts.error.AccountErrorCode.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.*;
@@ -57,7 +62,7 @@ public class AccountServiceTest {
     }
 
     @Test
-    void 계좌번호생성_중복1회인경우_재시도성공(){
+    void 계좌번호생성_중복1회인경우_재시도성공() {
         // given
         String owner = "owner123";
         String existingAccountNo = "1000000";
@@ -75,7 +80,7 @@ public class AccountServiceTest {
     }
 
     @Test
-    void 계좌번호생성_중복3회인경우_IllegalStateException예외발생(){
+    void 계좌번호생성_중복3회인경우_IllegalStateException예외발생() {
         // given
         String owner = "owner123";
         String existingAccountNo = "1000000";
@@ -91,7 +96,39 @@ public class AccountServiceTest {
     }
 
     @Test
-    void 없는계좌조회시_ACCOUNT_NOT_FOUND예외발생(){
+    void 같은계좌이체시_SAME_ACCOUNT_TRANSFER예외발생() {
+        String accountNo = "1000000";
+        assertThatThrownBy(() -> accountService.transfer(
+                new TransferRequest(accountNo, accountNo, 1_000)))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(SAME_ACCOUNT_TRANSFER);
+    }
+
+    @ParameterizedTest(name = "from 활성={0}")
+    @ValueSource(booleans = {true, false})
+    void 송수신계좌_하나라도_비활성화상태면_ACCOUNT_NOT_ACTIVE예외발생(boolean fromActive) {
+        String fromNo = "1000000";
+        String toNo = "1000001";
+        Account from = Account.open(fromNo, "owner123");
+        Account to = Account.open(toNo, "owner123");
+        if (fromActive) {
+            to.close();
+        } else {
+            from.close();
+        }
+        given(accountMapper.findByAccountNoForUpdate(fromNo)).willReturn(Optional.of(from));
+        given(accountMapper.findByAccountNoForUpdate(toNo)).willReturn(Optional.of(to));
+        assertThatThrownBy(() -> accountService.transfer(
+                new TransferRequest(fromNo, toNo, 1_000)
+        )).isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ACCOUNT_NOT_ACTIVE);
+        verify(accountMapper, never()).plusBalance(anyString(), anyLong());
+    }
+
+    @Test
+    void 없는계좌조회시_ACCOUNT_NOT_FOUND예외발생() {
         String accountNo = "1000000";
         given(accountMapper.findByAccountNo(accountNo)).willReturn(Optional.empty());
         assertThatThrownBy(() -> accountService.detail(accountNo))

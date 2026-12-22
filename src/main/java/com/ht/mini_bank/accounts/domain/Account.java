@@ -31,4 +31,8 @@ public class Account {
         return account;
     }
 
+    public void close(){
+        this.status = AccountStatus.CLOSED;
+    }
+
 }
