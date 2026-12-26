@@ -10,7 +10,9 @@ Bash는 git, gh, ./gradlew 명령에만 쓴다.
 1. CLAUDE.md — 프로젝트 규칙과 컨벤션
 2. 이슈 — `git branch --show-current`로 브랜치 이름을 보고, 앞의 번호(feature/11-... → 11)로
    `gh issue view <번호>`를 실행한다. 이번 작업의 범위다.
-3. docs/ 의 문서 전부 — 이번 작업과 상관없이 지켜야 하는 기능 규칙이다.
+3. docs/README.md 를 읽는다. `git diff --name-only origin/main...HEAD`로 바뀐 파일의
+   패키지를 확인하고, 표에서 그 패키지에 해당하는 문서를 읽는다.
+   어느 문서에 해당하는지 애매하면 읽는다.
 4. `git diff origin/main...HEAD` — 리뷰 대상
 
 ## 확인할 것
