@@ -7,7 +7,7 @@ description: GitHub 이슈 하나를 요구사항 확인부터 PR까지 진행�
 
 1. 준비
     - `gh issue view $ARGUMENTS`로 이슈를 읽는다. → 이번 작업 범위
-    - docs/ 의 문서를 모두 읽는다. → 지켜야 할 규칙
+    - docs/README.md 를 읽고, 이슈가 다루는 기능에 해당하는 문서를 읽는다. → 지켜야 할 규칙
     - 이슈와 docs/ 가 서로 다르거나 애매한 부분은 추측하지 말고 질문 목록으로 정리한다. [멈춤]
     - `git fetch origin` 후 origin/main 기준으로 `feature/$ARGUMENTS-<짧은-설명>` 브랜치를 만든다.
 
