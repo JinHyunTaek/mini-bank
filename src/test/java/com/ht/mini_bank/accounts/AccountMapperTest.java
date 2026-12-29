@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.ht.mini_bank.TestcontainersConfiguration;
 import com.ht.mini_bank.accounts.domain.Account;
 import com.ht.mini_bank.accounts.domain.AccountStatus;
+import com.ht.mini_bank.accounts.domain.ProductType;
 import com.ht.mini_bank.accounts.mapper.AccountMapper;
 
 import org.junit.jupiter.api.Test;
@@ -178,14 +179,14 @@ public class AccountMapperTest {
     void 같은_account_id로_insert하면_실패() {
         jdbc.update(
                 "INSERT INTO account (account_id, account_no, owner, status) VALUES (999, ?, ?,"
-                    + " 'ACTIVE')",
+                        + " 'ACTIVE')",
                 accountNo,
                 owner);
 
         assertThatThrownBy(() ->
                         jdbc.update(
                                 "INSERT INTO account (account_id, account_no, owner, status) VALUES"
-                                    + " (999, ?, ?, 'ACTIVE')",
+                                        + " (999, ?, ?, 'ACTIVE')",
                                 "10099999999999999999",
                                 owner))
                 .isInstanceOf(DuplicateKeyException.class)
@@ -200,5 +201,38 @@ public class AccountMapperTest {
                 owner,
                 status,
                 balance);
+    }
+
+    // ===== V3 상품 종류 =====
+
+    @Test
+    void 허용되지_않은_product_type이면_실패() {
+        assertThatThrownBy(() ->
+                        jdbc.update(
+                                "INSERT INTO account (account_id, account_no, owner, status,"
+                                        + " product_type) VALUES (account_seq.NEXTVAL, ?, ?,"
+                                        + " 'ACTIVE', 'SAVINGS')",
+                                accountNo,
+                                owner))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("CK_ACCOUNT_PRODUCT_TYPE");
+    }
+
+    @Test
+    void product_type을_생략하면_NORMAL이다() {
+        insertAccountJdbc(accountNo, "ACTIVE", 0L);
+
+        assertThat(accountMapper.findByAccountNo(accountNo).orElseThrow().getProductType())
+                .isEqualTo(ProductType.NORMAL);
+    }
+
+    @Test
+    void PARKING_계좌를_저장하고_조회한다() {
+        accountMapper.insert(Account.open(accountNo, owner, ProductType.PARKING));
+
+        assertThat(accountMapper.findByAccountNo(accountNo).orElseThrow().getProductType())
+                .isEqualTo(ProductType.PARKING);
+        assertThat(accountMapper.findByAccountNoForUpdate(accountNo).orElseThrow().getProductType())
+                .isEqualTo(ProductType.PARKING);
     }
 }

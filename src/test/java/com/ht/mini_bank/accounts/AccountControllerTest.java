@@ -3,6 +3,7 @@ package com.ht.mini_bank.accounts;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -11,9 +12,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ht.mini_bank.accounts.controller.AccountController;
 import com.ht.mini_bank.accounts.domain.AccountStatus;
+import com.ht.mini_bank.accounts.domain.ProductType;
 import com.ht.mini_bank.accounts.dto.AccountDetail;
 import com.ht.mini_bank.accounts.dto.DepositRequest;
 import com.ht.mini_bank.accounts.dto.DepositResponse;
+import com.ht.mini_bank.accounts.dto.OpenAccountRequest;
 import com.ht.mini_bank.accounts.dto.TransferRequest;
 import com.ht.mini_bank.accounts.error.AccountErrorCode;
 import com.ht.mini_bank.accounts.service.AccountService;
@@ -262,5 +265,30 @@ public class AccountControllerTest {
                 post("/accounts")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(body)));
+    }
+
+    // ===== 개설 상품 종류 =====
+
+    @Test
+    void productType을_생략하면_NORMAL로_개설한다() throws Exception {
+        openAccount(Map.of("owner", "김김")).andExpect(status().isCreated());
+
+        verify(accountService).open(new OpenAccountRequest("김김", ProductType.NORMAL));
+    }
+
+    @Test
+    void productType이_PARKING이면_PARKING으로_개설한다() throws Exception {
+        openAccount(Map.of("owner", "김김", "productType", "PARKING"))
+                .andExpect(status().isCreated());
+
+        verify(accountService).open(new OpenAccountRequest("김김", ProductType.PARKING));
+    }
+
+    @Test
+    void 알_수_없는_productType이면_400_INVALID_REQUEST_BODY() throws Exception {
+        openAccount(Map.of("owner", "김김", "productType", "SAVINGS"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST_BODY"));
+        verifyNoInteractions(accountService);
     }
 }

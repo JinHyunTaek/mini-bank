@@ -30,7 +30,7 @@ public class AccountService {
     public String open(OpenAccountRequest request) {
         for (int i = 0; i < MAX_ACCOUNT_NO_ATTEMPTS; i++) {
             String accountNo = accountNoGenerator.generateAccountNo();
-            Account account = Account.open(accountNo, request.owner());
+            Account account = Account.open(accountNo, request.owner(), request.productType());
             try {
                 accountMapper.insert(account);
                 return accountNo;

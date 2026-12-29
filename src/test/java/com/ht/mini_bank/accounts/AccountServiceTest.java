@@ -8,6 +8,7 @@ import static org.mockito.BDDMockito.*;
 import static org.mockito.Mockito.*;
 
 import com.ht.mini_bank.accounts.domain.Account;
+import com.ht.mini_bank.accounts.domain.ProductType;
 import com.ht.mini_bank.accounts.dto.OpenAccountRequest;
 import com.ht.mini_bank.accounts.dto.TransferRequest;
 import com.ht.mini_bank.accounts.mapper.AccountMapper;
@@ -131,5 +132,12 @@ public class AccountServiceTest {
         assertThatThrownBy(() -> accountService.detail(accountNo))
                 .isInstanceOf(BusinessException.class)
                 .hasMessage(ACCOUNT_NOT_FOUND.message());
+    }
+
+    @Test
+    void 요청한_상품_종류로_계좌를_저장한다() {
+        accountService.open(new OpenAccountRequest("owner123", ProductType.PARKING));
+
+        verify(accountMapper).insert(argThat(a -> a.getProductType() == ProductType.PARKING));
     }
 }
