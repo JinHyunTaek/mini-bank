@@ -1,9 +1,13 @@
 package com.ht.mini_bank.accounts;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.ht.mini_bank.TestcontainersConfiguration;
 import com.ht.mini_bank.accounts.domain.Account;
 import com.ht.mini_bank.accounts.domain.AccountStatus;
 import com.ht.mini_bank.accounts.mapper.AccountMapper;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -16,11 +20,6 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.UncategorizedSQLException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import java.sql.SQLIntegrityConstraintViolationException;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 @MybatisTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(TestcontainersConfiguration.class)
@@ -29,10 +28,8 @@ public class AccountMapperTest {
     final String owner = "홍길동";
     final String accountNo = "10012345678901234567";
 
-    @Autowired
-    AccountMapper accountMapper;
-    @Autowired
-    JdbcTemplate jdbc;
+    @Autowired AccountMapper accountMapper;
+    @Autowired JdbcTemplate jdbc;
 
     @Test
     void insert하면_ID가_채워지고_계좌번호로_조회된다() {
@@ -59,20 +56,19 @@ public class AccountMapperTest {
 
         // when & then
         accountMapper.insert(account1);
-        assertThatThrownBy(() -> accountMapper.insert(account2)).isInstanceOf(DuplicateKeyException.class);
+        assertThatThrownBy(() -> accountMapper.insert(account2))
+                .isInstanceOf(DuplicateKeyException.class);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"","1","12","1231231231231231231","123123123123123123123"})
+    @ValueSource(strings = {"", "1", "12", "1231231231231231231", "123123123123123123123"})
     void 계좌번호길이가_ACCOUNT_NO_LENGTH아니면_SQLIntegrityConstraintViolationException예외발생(
-            String wrongAccountNo
-    ){
+            String wrongAccountNo) {
         // given
         Account account = Account.open(wrongAccountNo, owner);
         // when & when
         assertThatThrownBy(() -> accountMapper.insert(account))
                 .isInstanceOf(DataIntegrityViolationException.class);
-
     }
 
     @Test
@@ -180,20 +176,29 @@ public class AccountMapperTest {
 
     @Test
     void 같은_account_id로_insert하면_실패() {
-        jdbc.update("INSERT INTO account (account_id, account_no, owner, status) VALUES (999, ?, ?, 'ACTIVE')",
-                accountNo, owner);
+        jdbc.update(
+                "INSERT INTO account (account_id, account_no, owner, status) VALUES (999, ?, ?,"
+                    + " 'ACTIVE')",
+                accountNo,
+                owner);
 
-        assertThatThrownBy(() -> jdbc.update(
-                "INSERT INTO account (account_id, account_no, owner, status) VALUES (999, ?, ?, 'ACTIVE')",
-                "10099999999999999999", owner))
+        assertThatThrownBy(() ->
+                        jdbc.update(
+                                "INSERT INTO account (account_id, account_no, owner, status) VALUES"
+                                    + " (999, ?, ?, 'ACTIVE')",
+                                "10099999999999999999",
+                                owner))
                 .isInstanceOf(DuplicateKeyException.class)
                 .hasMessageContaining("PK_ACCOUNT");
     }
 
     private void insertAccountJdbc(String no, String status, long balance) {
-        jdbc.update("INSERT INTO account (account_id, account_no, owner, status, balance) "
+        jdbc.update(
+                "INSERT INTO account (account_id, account_no, owner, status, balance) "
                         + "VALUES (account_seq.NEXTVAL, ?, ?, ?, ?)",
-                no, owner, status, balance);
+                no,
+                owner,
+                status,
+                balance);
     }
-
 }

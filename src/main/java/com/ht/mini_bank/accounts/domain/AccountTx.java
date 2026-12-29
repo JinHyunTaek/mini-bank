@@ -24,14 +24,14 @@ public class AccountTx {
 
     private Long transferNo; // nullable
 
-    public static AccountTx deposit(Account account, long amount){
+    public static AccountTx deposit(Account account, long amount) {
         AccountTx accountTx = create(account, amount);
         accountTx.txType = TxType.DEPOSIT;
         return accountTx;
     }
 
-    public static AccountTx transfer(Account account, long amount,
-                                     long counterpartAccountId, long transferNo){
+    public static AccountTx transfer(
+            Account account, long amount, long counterpartAccountId, long transferNo) {
         AccountTx accountTx = create(account, amount);
         accountTx.txType = TxType.TRANSFER;
         accountTx.counterpartAccountId = counterpartAccountId;
@@ -45,5 +45,4 @@ public class AccountTx {
         accountTx.amount = amount;
         return accountTx;
     }
-
 }

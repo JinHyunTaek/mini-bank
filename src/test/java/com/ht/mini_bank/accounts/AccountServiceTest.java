@@ -1,13 +1,20 @@
 package com.ht.mini_bank.accounts;
 
+import static com.ht.mini_bank.accounts.error.AccountErrorCode.*;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.BDDMockito.*;
+import static org.mockito.Mockito.*;
+
 import com.ht.mini_bank.accounts.domain.Account;
 import com.ht.mini_bank.accounts.dto.OpenAccountRequest;
 import com.ht.mini_bank.accounts.dto.TransferRequest;
-import com.ht.mini_bank.accounts.error.AccountErrorCode;
 import com.ht.mini_bank.accounts.mapper.AccountMapper;
 import com.ht.mini_bank.accounts.service.AccountNoGenerator;
 import com.ht.mini_bank.accounts.service.AccountService;
 import com.ht.mini_bank.global.exception.BusinessException;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,29 +27,18 @@ import org.springframework.dao.DuplicateKeyException;
 
 import java.util.Optional;
 
-import static com.ht.mini_bank.accounts.error.AccountErrorCode.*;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.BDDMockito.*;
-import static org.mockito.Mockito.*;
-
 @ExtendWith(MockitoExtension.class)
 public class AccountServiceTest {
 
-    @Mock
-    private AccountMapper accountMapper;
-    @Spy
-    private AccountNoGenerator accountNoGenerator;
+    @Mock private AccountMapper accountMapper;
+    @Spy private AccountNoGenerator accountNoGenerator;
 
-    @InjectMocks
-    private AccountService accountService;
+    @InjectMocks private AccountService accountService;
 
-    /**
-     * 중복 1회 후 재시도해서 성공
-     * 3회 연속 중복이면 예외
-     * 없는 계좌면 ACCOUNT_NOT_FOUND
-     * 생성된 번호가 100으로 시작하고 20자리
-     */
+    // 중복 1회 후 재시도해서 성공
+    // 3회 연속 중복이면 예외
+    // 없는 계좌면 ACCOUNT_NOT_FOUND
+    // 생성된 번호가 100으로 시작하고 20자리
 
     @Test
     void 정상_개설시_실제_생성기로_만든_번호_반환() {
@@ -69,7 +65,8 @@ public class AccountServiceTest {
         String newAccountNo = "10000001";
         OpenAccountRequest request = new OpenAccountRequest(owner);
         willReturn(existingAccountNo, newAccountNo).given(accountNoGenerator).generateAccountNo();
-        willThrow(DuplicateKeyException.class).given(accountMapper)
+        willThrow(DuplicateKeyException.class)
+                .given(accountMapper)
                 .insert(argThat(a -> a.getAccountNo().equals(existingAccountNo)));
         // when
         String accountNo = accountService.open(request);
@@ -87,7 +84,8 @@ public class AccountServiceTest {
         OpenAccountRequest request = new OpenAccountRequest(owner);
         willReturn(existingAccountNo).given(accountNoGenerator).generateAccountNo();
         given(accountNoGenerator.generateAccountNo()).willReturn(existingAccountNo);
-        willThrow(DuplicateKeyException.class).given(accountMapper)
+        willThrow(DuplicateKeyException.class)
+                .given(accountMapper)
                 .insert(argThat(a -> a.getAccountNo().equals(existingAccountNo)));
         // when
         assertThatThrownBy(() -> accountService.open(request))
@@ -98,8 +96,8 @@ public class AccountServiceTest {
     @Test
     void 같은계좌이체시_SAME_ACCOUNT_TRANSFER예외발생() {
         String accountNo = "1000000";
-        assertThatThrownBy(() -> accountService.transfer(
-                new TransferRequest(accountNo, accountNo, 1_000)))
+        assertThatThrownBy(() ->
+                        accountService.transfer(new TransferRequest(accountNo, accountNo, 1_000)))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(SAME_ACCOUNT_TRANSFER);
@@ -119,9 +117,8 @@ public class AccountServiceTest {
         }
         given(accountMapper.findByAccountNoForUpdate(fromNo)).willReturn(Optional.of(from));
         given(accountMapper.findByAccountNoForUpdate(toNo)).willReturn(Optional.of(to));
-        assertThatThrownBy(() -> accountService.transfer(
-                new TransferRequest(fromNo, toNo, 1_000)
-        )).isInstanceOf(BusinessException.class)
+        assertThatThrownBy(() -> accountService.transfer(new TransferRequest(fromNo, toNo, 1_000)))
+                .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ACCOUNT_NOT_ACTIVE);
         verify(accountMapper, never()).plusBalance(anyString(), anyLong());
@@ -135,5 +132,4 @@ public class AccountServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessage(ACCOUNT_NOT_FOUND.message());
     }
-
 }

@@ -22,7 +22,7 @@ public class Account {
 
     private long balance;
 
-    public static Account open(String accountNo, String owner){
+    public static Account open(String accountNo, String owner) {
         Account account = new Account();
         account.accountNo = accountNo;
         account.owner = owner;
@@ -31,8 +31,7 @@ public class Account {
         return account;
     }
 
-    public void close(){
+    public void close() {
         this.status = AccountStatus.CLOSED;
     }
-
 }
