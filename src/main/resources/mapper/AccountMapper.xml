@@ -6,17 +6,17 @@
         <selectKey keyProperty="accountId" resultType="long" order="BEFORE">
             SELECT account_seq.NEXTVAL FROM DUAL
         </selectKey>
-        INSERT INTO account (account_id, account_no, owner, status, balance)
-        VALUES (#{accountId}, #{accountNo}, #{owner}, #{status}, #{balance})
+        INSERT INTO account (account_id, account_no, owner, status, balance, product_type)
+        VALUES (#{accountId}, #{accountNo}, #{owner}, #{status}, #{balance}, #{productType})
     </insert>
 
     <select id="findByAccountNo" resultType="Account">
-        SELECT account_id, account_no, owner, status, balance, created_at
+        SELECT account_id, account_no, owner, status, balance, product_type, created_at
         FROM account
         WHERE account_no = #{accountNo}
     </select>
     <select id="findByAccountNoForUpdate" resultType="Account">
-        SELECT account_id, account_no, owner, status, balance, created_at
+        SELECT account_id, account_no, owner, status, balance, product_type, created_at
         FROM account
         WHERE account_no = #{accountNo}
         FOR UPDATE

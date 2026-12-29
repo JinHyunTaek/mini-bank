@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ht.mini_bank.interest.mapper.InterestPaymentMapper">
+
+    <select id="findPayableAccountNos" resultType="string">
+        SELECT a.account_no
+        FROM account a
+        WHERE a.status = 'ACTIVE'
+          AND EXISTS (
+              SELECT 1 FROM interest_accrual i
+              WHERE i.account_id = a.account_id
+                AND i.accrual_date &lt;= #{accruedThrough}
+                AND i.payment_id IS NULL
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM interest_payment p
+              WHERE p.account_id = a.account_id AND p.accrued_through = #{accruedThrough}
+          )
+        ORDER BY a.account_no
+    </select>
+
+    <select id="exists" resultType="boolean">
+        SELECT COUNT(*)
+        FROM interest_payment
+        WHERE account_id = #{accountId} AND accrued_through = #{accruedThrough}
+    </select>
+
+    <insert id="insert">
+        <selectKey keyProperty="paymentId" resultType="long" order="BEFORE">
+            SELECT interest_payment_seq.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO interest_payment (payment_id, account_id, accrued_through,
+         gross_amount, income_tax, local_income_tax, net_amount)
+        VALUES (#{paymentId}, #{accountId}, #{accruedThrough},
+        #{grossAmount}, #{incomeTax}, #{localIncomeTax}, #{netAmount})
+    </insert>
+
+    <select id="findByAccountId" resultType="InterestPayment">
+        SELECT payment_id, account_id, accrued_through,
+               gross_amount, income_tax, local_income_tax, net_amount
+        FROM interest_payment
+        WHERE account_id = #{accountId}
+        ORDER BY accrued_through
+    </select>
+
+</mapper>

@@ -22,17 +22,23 @@ public class Account {
 
     private long balance;
 
-    public static Account open(String accountNo, String owner){
+    private ProductType productType;
+
+    public static Account open(String accountNo, String owner) {
+        return open(accountNo, owner, ProductType.NORMAL);
+    }
+
+    public static Account open(String accountNo, String owner, ProductType productType) {
         Account account = new Account();
         account.accountNo = accountNo;
         account.owner = owner;
         account.status = AccountStatus.ACTIVE;
         account.balance = 0L;
+        account.productType = productType;
         return account;
     }
 
-    public void close(){
+    public void close() {
         this.status = AccountStatus.CLOSED;
     }
-
 }

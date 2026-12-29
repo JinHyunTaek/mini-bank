@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ht.mini_bank.interest.mapper.InterestAccrualMapper">
+
+    <select id="findTargets" resultType="AccrualTarget">
+        SELECT a.account_id, NVL(SUM(t.amount), 0) AS closing_balance
+        FROM account a
+        LEFT JOIN account_tx t
+            ON t.account_id = a.account_id
+            AND t.created_at &lt; #{closedAtUtc}
+        WHERE a.product_type = 'PARKING'
+          AND a.status = 'ACTIVE'
+          AND a.created_at &lt; #{closedAtUtc}
+          AND NOT EXISTS (
+              SELECT 1 FROM interest_accrual i
+              WHERE i.account_id = a.account_id AND i.accrual_date = #{accrualDate}
+          )
+        GROUP BY a.account_id
+        ORDER BY a.account_id
+    </select>
+
+    <insert id="insert">
+        <selectKey keyProperty="accrualId" resultType="long" order="BEFORE">
+            SELECT interest_accrual_seq.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO interest_accrual (accrual_id, account_id, accrual_date, closing_balance, annual_interest)
+        VALUES (#{accrualId}, #{accountId}, #{accrualDate}, #{closingBalance}, #{annualInterest})
+    </insert>
+
+    <select id="findByAccountId" resultType="InterestAccrual">
+        SELECT accrual_id, account_id, accrual_date, closing_balance, annual_interest, payment_id
+        FROM interest_accrual
+        WHERE account_id = #{accountId}
+        ORDER BY accrual_date
+    </select>
+
+    <select id="sumUnpaid" resultType="UnpaidInterest">
+        SELECT COUNT(*) AS count, NVL(SUM(annual_interest), 0) AS annual_interest_total
+        FROM interest_accrual
+        WHERE account_id = #{accountId}
+          AND accrual_date &lt;= #{accruedThrough}
+          AND payment_id IS NULL
+    </select>
+
+    <update id="markPaid">
+        UPDATE interest_accrual
+        SET payment_id = #{paymentId}
+        WHERE account_id = #{accountId}
+          AND accrual_date &lt;= #{accruedThrough}
+          AND payment_id IS NULL
+    </update>
+
+</mapper>

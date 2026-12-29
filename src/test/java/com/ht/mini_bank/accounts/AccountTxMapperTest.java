@@ -1,11 +1,16 @@
 package com.ht.mini_bank.accounts;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
+
 import com.ht.mini_bank.TestcontainersConfiguration;
 import com.ht.mini_bank.accounts.domain.Account;
 import com.ht.mini_bank.accounts.domain.AccountTx;
 import com.ht.mini_bank.accounts.domain.TxType;
 import com.ht.mini_bank.accounts.mapper.AccountMapper;
 import com.ht.mini_bank.accounts.mapper.AccountTxMapper;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,10 +23,10 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @MybatisTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -30,12 +35,9 @@ public class AccountTxMapperTest {
 
     static final long MISSING_ACCOUNT_ID = 987_654_321L;
 
-    @Autowired
-    AccountMapper accountMapper;
-    @Autowired
-    AccountTxMapper accountTxMapper;
-    @Autowired
-    JdbcTemplate jdbc;
+    @Autowired AccountMapper accountMapper;
+    @Autowired AccountTxMapper accountTxMapper;
+    @Autowired JdbcTemplate jdbc;
 
     Account a;
     Account b;
@@ -62,8 +64,9 @@ public class AccountTxMapperTest {
 
     @Test
     void 없는_counterpart_account_id로_이체_tx를_넣으면_FK_위반() {
-        assertThatThrownBy(() -> accountTxMapper.insert(
-                AccountTx.transfer(a, -1000L, MISSING_ACCOUNT_ID, 1L)))
+        assertThatThrownBy(() ->
+                        accountTxMapper.insert(
+                                AccountTx.transfer(a, -1000L, MISSING_ACCOUNT_ID, 1L)))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("FK_COUNTERPART_ACCOUNT_ID");
     }
@@ -103,7 +106,8 @@ public class AccountTxMapperTest {
 
     @Test
     void 입금에_counterpart가_있으면_실패() {
-        assertThatThrownBy(() -> insertTx(a.getAccountId(), "DEPOSIT", 1000L, b.getAccountId(), null))
+        assertThatThrownBy(
+                        () -> insertTx(a.getAccountId(), "DEPOSIT", 1000L, b.getAccountId(), null))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("CK_TRANSFER_COUNTERPART");
     }
@@ -117,7 +121,8 @@ public class AccountTxMapperTest {
 
     @Test
     void 이체에_transfer_no가_없으면_실패() {
-        assertThatThrownBy(() -> insertTx(a.getAccountId(), "TRANSFER", -1000L, b.getAccountId(), null))
+        assertThatThrownBy(() ->
+                        insertTx(a.getAccountId(), "TRANSFER", -1000L, b.getAccountId(), null))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("CK_TRANSFER_NO_SEQ");
     }
@@ -162,8 +167,8 @@ public class AccountTxMapperTest {
 
     @Test
     void 자기_자신과의_이체면_실패() {
-        assertThatThrownBy(() -> accountTxMapper.insert(
-                AccountTx.transfer(a, -1000L, a.getAccountId(), 1L)))
+        assertThatThrownBy(() ->
+                        accountTxMapper.insert(AccountTx.transfer(a, -1000L, a.getAccountId(), 1L)))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("CK_TX_COUNTERPART_ID");
     }
@@ -172,12 +177,16 @@ public class AccountTxMapperTest {
 
     @Test
     void 같은_transaction_id로_insert하면_실패() {
-        jdbc.update("INSERT INTO account_tx (transaction_id, account_id, tx_type, amount) "
-                + "VALUES (999, ?, 'DEPOSIT', 1000)", a.getAccountId());
-
-        assertThatThrownBy(() -> jdbc.update(
+        jdbc.update(
                 "INSERT INTO account_tx (transaction_id, account_id, tx_type, amount) "
-                        + "VALUES (999, ?, 'DEPOSIT', 1000)", a.getAccountId()))
+                        + "VALUES (999, ?, 'DEPOSIT', 1000)",
+                a.getAccountId());
+
+        assertThatThrownBy(() ->
+                        jdbc.update(
+                                "INSERT INTO account_tx (transaction_id, account_id, tx_type,"
+                                        + " amount) VALUES (999, ?, 'DEPOSIT', 1000)",
+                                a.getAccountId()))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("PK_ACCOUNT_TX");
     }
@@ -197,7 +206,8 @@ public class AccountTxMapperTest {
 
         assertThat(deposit.getTransactionId()).isNotNull();
         List<AccountTx> aTxs = accountTxMapper.findByAccountId(a.getAccountId());
-        assertThat(aTxs).extracting(AccountTx::getTxType)
+        assertThat(aTxs)
+                .extracting(AccountTx::getTxType)
                 .containsExactly(TxType.DEPOSIT, TxType.TRANSFER);
         assertThat(aTxs.get(1).getTransferNo()).isEqualTo(transferNo);
         assertThat(aTxs.get(1).getCounterpartAccountId()).isEqualTo(b.getAccountId());
@@ -205,10 +215,44 @@ public class AccountTxMapperTest {
         assertThat(accountTxMapper.findByAccountId(b.getAccountId())).hasSize(1);
     }
 
-    private void insertTx(Long accountId, String txType, Long amount, Long counterpartId, Long transferNo) {
-        jdbc.update("INSERT INTO account_tx (transaction_id, account_id, tx_type, amount, "
-                        + "counterpart_account_id, transfer_no) VALUES (account_tx_seq.NEXTVAL, ?, ?, ?, ?, ?)",
-                accountId, txType, amount, counterpartId, transferNo);
+    private void insertTx(
+            Long accountId, String txType, Long amount, Long counterpartId, Long transferNo) {
+        jdbc.update(
+                "INSERT INTO account_tx (transaction_id, account_id, tx_type, amount,"
+                    + " counterpart_account_id, transfer_no) VALUES (account_tx_seq.NEXTVAL, ?, ?,"
+                    + " ?, ?, ?)",
+                accountId,
+                txType,
+                amount,
+                counterpartId,
+                transferNo);
     }
 
+    // ----- V3 이자 거래 -----
+
+    @Test
+    void 이자_거래를_저장하고_조회한다() {
+        accountTxMapper.insert(AccountTx.interest(a, 1L));
+
+        List<AccountTx> txs = accountTxMapper.findByAccountId(a.getAccountId());
+        assertThat(txs).hasSize(1);
+        assertThat(txs.get(0).getTxType()).isEqualTo(TxType.INTEREST);
+        assertThat(txs.get(0).getAmount()).isEqualTo(1L);
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {0, -1})
+    void 이자_금액이_양수가_아니면_실패(long amount) {
+        assertThatThrownBy(() -> insertTx(a.getAccountId(), "INTEREST", amount, null, null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("CK_TX_AMOUNT_SIGN");
+    }
+
+    @Test
+    void created_at은_UTC로_저장된다() {
+        accountTxMapper.insert(AccountTx.deposit(a, 1000L));
+
+        assertThat(accountTxMapper.findByAccountId(a.getAccountId()).get(0).getCreatedAt())
+                .isCloseTo(LocalDateTime.now(ZoneOffset.UTC), within(5, ChronoUnit.MINUTES));
+    }
 }
