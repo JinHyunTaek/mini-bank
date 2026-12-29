@@ -6,7 +6,6 @@ import com.ht.mini_bank.interest.mapper.InterestAccrualMapper;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,10 +27,6 @@ public class InterestAccrualService {
                         date,
                         target.closingBalance(),
                         InterestCalculator.annualInterest(target.closingBalance()));
-        try {
-            interestAccrualMapper.insert(accrual);
-        } catch (DuplicateKeyException ignored) {
-            // 동시에 실행된 다른 배치가 먼저 적립했다
-        }
+        interestAccrualMapper.insert(accrual);
     }
 }
