@@ -13,6 +13,7 @@ Docker가 켜져 있어야 한다. DB 테스트와 로컬 실행 모두 Testcont
 - MyBatis: 매퍼는 인터페이스, SQL은 `src/main/resources/mapper/*.xml` (어노테이션 SQL 안 씀). ID는 Oracle 시퀀스 + `<selectKey order="BEFORE">`
 - 스키마는 Flyway(`db/migration`)가 관리한다. 적용된 `V*` 파일은 절대 고치지 않고 새 버전을 추가한다.
 - 데이터 불변식(잔액 ≥ 0, 상태값, 거래 부호 등)은 가능하면 DB 제약으로 둔다.
+- 새 클래스에는 역할을 설명하는 한국어 주석을 한두 문장 단다(무엇을 하는지, 어떤 클래스와 이어지는지). 코드만 봐도 아는 내용은 쓰지 않는다.
 
 ## 에러
 - 서비스는 `BusinessException(ErrorCode)`를 던진다. 기능마다 `ErrorCode` enum을 둔다(HTTP 상태 + 메시지).
