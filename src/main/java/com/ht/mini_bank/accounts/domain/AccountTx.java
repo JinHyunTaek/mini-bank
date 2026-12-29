@@ -39,6 +39,12 @@ public class AccountTx {
         return accountTx;
     }
 
+    public static AccountTx interest(Account account, long amount) {
+        AccountTx accountTx = create(account, amount);
+        accountTx.txType = TxType.INTEREST;
+        return accountTx;
+    }
+
     private static AccountTx create(Account account, long amount) {
         AccountTx accountTx = new AccountTx();
         accountTx.accountId = account.getAccountId();

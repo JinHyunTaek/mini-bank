@@ -2,6 +2,7 @@ package com.ht.mini_bank.accounts;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 import com.ht.mini_bank.TestcontainersConfiguration;
 import com.ht.mini_bank.accounts.domain.Account;
@@ -22,6 +23,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @MybatisTest
@@ -181,7 +185,7 @@ public class AccountTxMapperTest {
         assertThatThrownBy(() ->
                         jdbc.update(
                                 "INSERT INTO account_tx (transaction_id, account_id, tx_type,"
-                                    + " amount) VALUES (999, ?, 'DEPOSIT', 1000)",
+                                        + " amount) VALUES (999, ?, 'DEPOSIT', 1000)",
                                 a.getAccountId()))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("PK_ACCOUNT_TX");
@@ -222,5 +226,33 @@ public class AccountTxMapperTest {
                 amount,
                 counterpartId,
                 transferNo);
+    }
+
+    // ----- V3 이자 거래 -----
+
+    @Test
+    void 이자_거래를_저장하고_조회한다() {
+        accountTxMapper.insert(AccountTx.interest(a, 1L));
+
+        List<AccountTx> txs = accountTxMapper.findByAccountId(a.getAccountId());
+        assertThat(txs).hasSize(1);
+        assertThat(txs.get(0).getTxType()).isEqualTo(TxType.INTEREST);
+        assertThat(txs.get(0).getAmount()).isEqualTo(1L);
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {0, -1})
+    void 이자_금액이_양수가_아니면_실패(long amount) {
+        assertThatThrownBy(() -> insertTx(a.getAccountId(), "INTEREST", amount, null, null))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("CK_TX_AMOUNT_SIGN");
+    }
+
+    @Test
+    void created_at은_UTC로_저장된다() {
+        accountTxMapper.insert(AccountTx.deposit(a, 1000L));
+
+        assertThat(accountTxMapper.findByAccountId(a.getAccountId()).get(0).getCreatedAt())
+                .isCloseTo(LocalDateTime.now(ZoneOffset.UTC), within(5, ChronoUnit.MINUTES));
     }
 }
